@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<!-- وسم خاص بتطبيق MyPublicWiFi ليتعرف على الصفحة كصفحة نظام صحيحة -->
+<!-- MYPUBLICWIFI_SYSTEM_GUID: 6F143793-ACE5-4C04-93EA-C593CD76DC47 -->
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تنبيه أمني - مشروع التوعية</title>
+    <style>
+        /* إعداد الألوان الأساسية */
+        :root { --ust-blue: #0b3d68; --ust-gold: #f4b41a; }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            text-align: center; 
+            padding: 20px; 
+            background-color: #f8fafc; 
+            color: #1e293b; 
+            margin: 0; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh; 
+        }
+
+        /* تنسيق بطاقة التنبيه */
+        .success-card { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+            max-width: 450px; 
+            width: 100%; 
+            position: relative; 
+            overflow: hidden; 
+            border-top: 6px solid var(--ust-blue); 
+        }
+
+        .logo-img { width: 80px; height: 80px; margin-bottom: 20px; }
+        .icon { font-size: 48px; margin-bottom: 15px; }
+        h1 { font-size: 24px; margin-bottom: 15px; color: var(--ust-blue); font-weight: 800; }
+        p { font-size: 15px; line-height: 1.6; margin-bottom: 25px; color: #64748b; }
+
+        /* صندوق استعراض البيانات التي تم التقاطها */
+        .notice-box { 
+            background: rgba(11, 61, 104, 0.05); 
+            padding: 15px; 
+            border-radius: 12px; 
+            border-right: 4px solid var(--ust-gold); 
+            text-align: right; 
+            margin-bottom: 20px; 
+        }
+
+        ul { margin: 0; padding-right: 20px; font-size: 14px; color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <div class="success-card">
+        <!-- شعار الجامعة -->
+        <img src="logo.png" class="logo-img">
+        
+        <!-- أيقونة تحذير لجذب الانتباه -->
+        <div class="icon" style="color: #ef4444;">⚠️</div>
+        
+        <h1>تنبيه أمني - تم رصد نشاطك</h1>
+        
+        <p>لقد قمت بإدخال بياناتك الحساسة عبر شبكة غير آمنة. كجزء من تجربة التوعية بالأمن السيبراني، نود إخبارك بأنه تم التقاط البيانات التالية بنجاح:</p>
+        
+        <!-- قائمة توضيحية للبيانات الملتقطة لزيادة وعي المستخدم -->
+        <div class="notice-box" style="text-align: right; background: #fff5f5; border-right: 4px solid #ef4444;">
+            <ul style="list-style-type: disc;">
+                <li>عنوان الـ IP الخاص بك وموقعك الجغرافي التقريبي.</li>
+                <li>بصمة جهازك (نوع المعالج، كرت الشاشة، حالة البطارية).</li>
+                <li>اسم المستخدم وكلمة المرور (التي تظن أنها آمنة).</li>
+            </ul>
+        </div>
+
+        <!-- نصيحة تعليمية -->
+        <div style="background: #f1f5f9; padding: 15px; border-radius: 12px; margin-bottom: 20px; font-size: 14px;">
+            <strong>نصيحة هامة:</strong> صفحات طلب "تسجيل الدخول" للوصول للإنترنت المجاني هي وسيلة شائعة جداً لسرقة الحسابات (Phishing).
+        </div>
+
+        <p style="font-weight: bold; color: var(--ust-blue);">يرجى الحذر وعدم تكرار هذا التصرف في الشبكات العامة مستقبلاً.</p>
+    </div>
+</body>
+</html>

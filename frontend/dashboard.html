@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم | فعالية الأمن السيبراني</title>
+    <!-- استدعاء ملفات التنسيق والأيقونات والمكتبات الخارجية -->
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* تعريف الألوان الخاصة بلوحة التحكم (طابع Dark/Cyber) */
+        :root {
+            --dash-primary: #4285F4; /* اللون الأزرق الأساسي */
+            --dash-bg: #020617; /* لون الخلفية الداكن جداً */
+            --dash-card: rgba(15, 23, 42, 0.6); /* لون البطاقات مع شفافية */
+            --text-muted: #94a3b8; /* لون النصوص الثانوية */
+        }
+        
+        body { 
+            background: var(--dash-bg); 
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* تأثير الزجاج (Glassmorphism) للبطاقات */
+        .glass-premium { 
+            background: var(--dash-card); 
+            backdrop-filter: blur(20px); 
+            border: 1px solid rgba(255,255,255,0.08); 
+            border-radius: 24px; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); 
+        }
+        
+        /* تنسيق بطاقات الإحصائيات (Stats) */
+        .stat-card { display: flex; align-items: center; gap: 1.5rem; padding: 2rem; transition: transform 0.3s ease; }
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--dash-primary); }
+        .stat-icon { width: 60px; height: 60px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        
+        /* تنسيق أزرار التحكم */
+        .btn-clear { background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 0.6rem 1.2rem; border-radius: 12px; cursor: pointer; transition: all 0.2s; font-weight: 600; }
+        .btn-clear:hover { background: #ef4444; color: #fff; box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+
+        /* أنيميشن النبض للنقطة الخضراء (Online Status) */
+        .pulse-dot { width: 10px; height: 10px; background: #4ade80; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 rgba(74, 222, 128, 0.4); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
+
+        /* تنسيق سجل الأوامر الشبيه بالـ Terminal */
+        .terminal-log { background: rgba(0,0,0,0.4); border-radius: 15px; padding: 1rem; font-family: 'Courier New', monospace; font-size: 0.8rem; color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); height: 180px; overflow-y: auto; margin: 1rem 2rem; }
+        .terminal-line { margin-bottom: 0.3rem; }
+        .terminal-line span { color: #64748b; }
+
+        /* تنسيق قائمة المواصفات داخل الـ Modal */
+        .spec-item { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.85rem; }
+        .spec-label { color: var(--text-muted); font-weight: 400; }
+        .spec-value { color: #fff; font-family: monospace; text-align: left; }
+
+        /* تنسيق النافذة المنبثقة (Modal) بالتأثير الزجاجي */
+        #modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(15px); z-index: 1000; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+        #modal-content { width: 95%; max-width: 650px; padding: 2.5rem; border-radius: 30px; transform: scale(0.9); transition: transform 0.3s; border: 1px solid var(--dash-primary); }
+        #modal-overlay.active { display: flex; opacity: 1; }
+        #modal-overlay.active #modal-content { transform: scale(1); }
+
+        .btn-export { background: transparent; border: 1px solid var(--dash-primary); color: var(--dash-primary); padding: 0.6rem 1.2rem; border-radius: 12px; cursor: pointer; transition: all 0.2s; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .btn-export:hover { background: var(--dash-primary); color: #fff; box-shadow: 0 0 20px rgba(66, 133, 244, 0.4); }
+
+        #file-warning { position: fixed; top: 0; left: 0; right: 0; background: #ef4444; color: white; text-align: center; padding: 10px; z-index: 9999; display: none; font-weight: bold; }
+        
+        .connection-status { padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; background: rgba(255,255,255,0.05); }
+        .status-online { color: #4ade80; border: 1px solid #4ade80; }
+        .status-offline { color: #ef4444; border: 1px solid #ef4444; }
+
+        .refresh-btn { background: var(--dash-primary); color: white; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; gap: 8px; }
+        .refresh-btn:hover { background: #3367d6; }
+        .refresh-btn i.spinning { animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* تنسيق ملف التحقيق (Dossier Design) */
+        .dossier-box { background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255,255,255,0.05); border-radius: 15px; padding: 1.5rem; position: relative; }
+        .dossier-header { color: #f87171; font-weight: 900; letter-spacing: 2px; font-size: 1.2rem; border-bottom: 2px solid #f87171; padding-bottom: 5px; margin-bottom: 15px; display: inline-block; }
+        .dossier-item { margin-bottom: 12px; display: flex; flex-direction: column; }
+        .dossier-label { color: #64748b; font-size: 0.75rem; text-transform: uppercase; font-weight: 800; }
+        .dossier-value { color: #f1f5f9; font-family: 'Courier New', Courier, monospace; font-size: 0.95rem; font-weight: 600; }
+        .dossier-highlight { color: #4ade80; }
+    </style>
+</head>
+<body class="dashboard-body">
+
+    <!-- تنبيه يظهر في حال تم فتح الملف مباشرة بدلاً من السيرفر -->
+    <div id="file-warning">⚠️ تذكير: يجب فتح هذا الرابط من السيرفر (http://192.168.5.1:8001/admin) لتظهر البيانات بشكل صحيح.</div>
+
+    <!-- شريط التنقل العلوي (Navbar) -->
+    <nav class="dashboard-nav" style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <div class="logo-glow" style="background: var(--dash-primary); padding: 10px; border-radius: 12px; box-shadow: 0 0 15px rgba(66, 133, 244, 0.4);">
+                <i class="fas fa-shield-halved" style="font-size: 1.5rem; color: #fff;"></i>
+            </div>
+            <div>
+                <h2 style="font-size: 1.4rem; font-weight: 800; margin: 0;">لوحة التحكم <span style="color: var(--dash-primary);">Awareness</span></h2>
+                <div id="conn-status" class="connection-status status-offline">جاري الاتصال...</div>
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <button class="btn-export" onclick="exportToCSV()">
+                <i class="fas fa-file-export"></i> تصدير التقرير
+            </button>
+            <button class="refresh-btn" onclick="fetchStats()">
+                <i class="fas fa-sync-alt" id="sync-icon"></i> تحديث يدوي
+            </button>
+            <button class="btn-clear" onclick="clearData()">
+                <i class="fas fa-trash-can"></i> مسح السجلات
+            </button>
+        </div>
+    </nav>
+
+    <!-- شبكة الإحصائيات (Stats Grid) -->
+    <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; padding: 2rem;">
+        <!-- عدد الضحايا الكلي -->
+        <div class="stat-card glass-premium">
+            <div class="stat-icon" style="background: rgba(66, 133, 244, 0.1); color: var(--dash-primary);">
+                <i class="fas fa-user-secret"></i>
+            </div>
+            <div class="stat-info">
+                <p style="margin: 0; color: var(--text-muted);">إجمالي الاختراقات</p>
+                <h2 id="total-count" style="margin: 5px 0 0 0; font-size: 2.5rem;">0</h2>
+            </div>
+        </div>
+        <!-- عدد الحالات التي تم تحديد موقعها الجغرافي -->
+        <!-- تم حذف إحصائيات الموقع الجغرافي بناءً على طلب المستخدم -->
+        <!-- توقيت آخر عملية اصطياد ناجحة -->
+        <div class="stat-card glass-premium">
+            <div class="stat-icon" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-info">
+                <p style="margin: 0; color: var(--text-muted);">آخر نشاط</p>
+                <h2 id="last-activity" style="margin: 5px 0 0 0; font-size: 1.5rem; color: #22c55e;">--:--</h2>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- قسم البيانات والخريطة -->
+    <div class="data-section" style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 2rem; padding: 0 2rem;">
+        <!-- جدول البيانات الملتقطة -->
+        <div class="glass-premium" style="padding: 1.5rem; overflow-x: auto;">
+            <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 10px;"><i class="fas fa-list"></i> قائمة البيانات الملتقطة</h3>
+            <table style="width: 100%; border-collapse: collapse; text-align: right;">
+                <thead style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                    <tr>
+                        <th style="padding: 15px;">المستخدم / المعلومات</th>
+                        <th style="padding: 15px;">كلمة المرور</th>
+                        <th style="padding: 15px;">الموقع / ISP</th>
+                        <th style="padding: 15px;">الإجراء</th>
+                    </tr>
+                </thead>
+                <tbody id="data-body">
+                    <!-- يتم حقن الصفوف برمجياً هنا -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- سجل الأوامر (Terminal Log) بجانب الجدول -->
+        <div class="glass-premium" style="padding: 1.5rem; display: flex; flex-direction: column;">
+            <h3 style="margin-bottom: 1rem;"><i class="fas fa-terminal"></i> سجل النشاط اللحظي</h3>
+            <div class="terminal-log" id="terminal" style="margin: 0; flex-grow: 1; height: 100%; min-height: 300px;">
+                <div class="terminal-line"><span>[SYSTEM]</span> Initialize Dashboard Control Center...</div>
+                <div class="terminal-line"><span>[SYSTEM]</span> Waiting for server synchronization...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- النافذة المنبثقة لعرض تفاصيل الجهاز والتحليل الأمني -->
+    <div id="modal-overlay" onclick="closeModal()">
+        <div id="modal-content" class="glass-premium" onclick="event.stopPropagation()">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 2rem;">
+                <div>
+                    <h2 id="modal-user" style="font-size: 1.8rem; margin: 0; color: var(--dash-primary);">--</h2>
+                    <p id="modal-ip" style="color: var(--text-muted); font-family: monospace; font-size: 0.9rem; margin: 5px 0;">IP: --</p>
+                </div>
+                <button onclick="closeModal()" style="background: none; border: none; color: #fff; cursor: pointer; font-size: 1.5rem;"><i class="fas fa-xmark"></i></button>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 2rem;">
+                <!-- عرض مواصفات العتاد -->
+                <div>
+                    <h4 style="color: var(--dash-primary); margin-bottom: 10px; border-bottom: 1px solid rgba(66,133,244,0.2); padding-bottom: 5px;"><i class="fas fa-microchip"></i> مواصفات العتاد البارزة</h4>
+                    <div id="specs-list" style="margin-bottom: 1.5rem;"></div>
+                    
+                    <h4 style="color: #ef4444; margin-bottom: 10px; border-bottom: 1px solid rgba(239,68,68,0.2); padding-bottom: 5px;"><i class="fas fa-triangle-exclamation"></i> تحليل المخاطر</h4>
+                    <div id="risk-assessment"></div>
+                </div>
+                <!-- عرض تحليل الذكاء الاصطناعي (AI Profiling) -->
+                <div>
+                    <div style="background: rgba(255,255,255,0.03); border-radius: 15px; padding: 1.5rem; border: 1px solid rgba(255,255,255,0.1);">
+                        <h4 style="color: #4ade80; margin-top: 0; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+                            <i class="fas fa-brain"></i> تحليل ملف المهاجم (AI Profiling)
+                        </h4>
+                        <div id="ai-profiling-content" style="font-size: 0.9rem; line-height: 1.6; color: #cbd5e1; text-align: justify;">
+                            <!-- يتم حقنه برمجياً -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // تعريف المتغيرات العامة للبيانات
+        let allData = [];
+        let lastCount = 0;
+
+        // دالة تنظيف النصوص التقنية وتحويلها لأسماء مفهومة
+        function cleanupHardwareName(name) {
+            if (!name) return "N/A";
+            // إزالة الضجيج المتعلق بمحركات المتصفح والـ API
+            let clean = name.replace(/ANGLE \((.*)\)/, "$1") // استخراج ما بين القوسين في ANGLE
+                            .replace(/Direct3D\d+/g, "")     // إزالة Direct3D
+                            .replace(/vs_\d+_\d+ ps_\d+_\d+/g, "") // إزالة نسخ الـ Shaders
+                            .replace(/\s+/g, ' ')            // توحيد المسافات
+                            .trim();
+            
+            // التعامل مع التكرار (مثل: NVIDIA, NVIDIA GeForce)
+            let parts = clean.split(',').map(p => p.trim());
+            if (parts.length > 1) {
+                if (parts[1].toLowerCase().includes(parts[0].toLowerCase())) {
+                    clean = parts[1]; // أخذ الجزء الأكثر تفصيلاً
+                } else {
+                    clean = parts[0] + " " + parts[1];
+                }
+            }
+            return clean || name;
+        }
+
+        window.onload = () => {
+            // تأخير بسيط لضمان رندر الـ DOM
+            setTimeout(() => {
+                fetchStats();
+            }, 500);
+        };
+
+        // دالة جلب البيانات من الباك إند وتحديث الواجهة
+        async function fetchStats() {
+            const syncIcon = document.getElementById('sync-icon');
+            const connStatus = document.getElementById('conn-status');
+            syncIcon.classList.add('spinning');
+            
+            // تحديد عنوان السيرفر
+            const serverIP = window.location.hostname && window.location.hostname !== '' && window.location.hostname !== 'localhost' ? window.location.hostname : '192.168.5.1';
+            const apiUrl = `http://${serverIP}:8001/api/data`;
+            
+            try {
+                const res = await fetch(apiUrl);
+                if (!res.ok) throw new Error('Offline');
+                const data = await res.json();
+                
+                allData = data;
+                updateUI(data); // تحديث الجداول والخريطة
+                
+                connStatus.innerText = "ONLINE";
+                connStatus.className = "connection-status status-online";
+                
+                // في حال وجود ضحية جديدة، قم بإصدار صوت تنبيه وتسجيل الملاحظة في الـ Terminal
+                if (data.length > lastCount) {
+                    if (lastCount > 0) playNotificationSound();
+                    for (let i = lastCount; i < data.length; i++) {
+                        logToTerminal(`INFILTRATION: New credentials from ${data[i].username} (${data[i].ip})`);
+                    }
+                    lastCount = data.length;
+                }
+            } catch (err) {
+                connStatus.innerText = "OFFLINE";
+                connStatus.className = "connection-status status-offline";
+            } finally {
+                setTimeout(() => syncIcon.classList.remove('spinning'), 500);
+            }
+        }
+
+        // دالة لتسجيل الملاحظات في واجهة الـ Terminal
+        function logToTerminal(msg) {
+            const term = document.getElementById('terminal');
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            line.innerHTML = `<span>[${new Date().toLocaleTimeString()}]</span> ${msg}`;
+            term.appendChild(line);
+            term.scrollTop = term.scrollHeight;
+        }
+
+        // دالة تحديث كافة عناصر الواجهة بناءً على البيانات الجديدة
+        function updateUI(data) {
+            document.getElementById('total-count').innerText = data.length;
+            
+            if (data.length > 0) {
+                const last = data[data.length - 1];
+                document.getElementById('last-activity').innerText = new Date(last.timestamp * 1000).toLocaleTimeString('ar-SA');
+            }
+
+            const body = document.getElementById('data-body');
+            body.innerHTML = '';
+            
+            data.slice().reverse().forEach((entry, idx) => {
+                const realIdx = data.length - 1 - idx;
+                const geoInfo = entry.geo || { country: 'Unknown', city: 'Unknown', isp: 'Unknown' };
+
+                body.innerHTML += `
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <td style="padding: 15px;">
+                            <div style="font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                                ${entry.username}
+                                ${entry.lat ? '<i class="fas fa-location-dot" style="color: #4ade80; font-size: 0.7rem;"></i>' : ''}
+                            </div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">${entry.ip}</div>
+                        </td>
+                        <td style="padding: 15px; font-family: monospace; color: #f472b6;">${entry.password}</td>
+                        <td style="padding: 15px;">
+                            <div style="font-size: 0.85rem;">${geoInfo.country}, ${geoInfo.city}</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">${geoInfo.isp}</div>
+                        </td>
+                        <td style="padding: 15px;">
+                            <button onclick="showSpecs(${realIdx})" style="background: var(--dash-primary); color: white; border: none; padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 0.75rem;">
+                                <i class="fas fa-search-plus"></i> تحليل الخطورة
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // عرض تفاصيل الجهاز وتحليل المخاطر عند النقر على "تحليل الخطورة"
+        function showSpecs(idx) {
+            const entry = allData[idx];
+            document.getElementById('modal-user').innerText = entry.username;
+            document.getElementById('modal-ip').innerText = `IP: ${entry.ip} | LOCAL: ${entry.local_ip || 'N/A'}`;
+            
+            const specs = document.getElementById('specs-list');
+            specs.innerHTML = '';
+            
+            const info = entry.device_info || {};
+            const geoInfo = entry.geo || {};
+            
+            // تهيئة بيانات الـ Dossier المحُدثة
+            const gpuClean = cleanupHardwareName(info.gpu_renderer || info.gpu);
+            const locationStr = `${geoInfo.country || 'Yemen'}, ${geoInfo.city || 'Aden'} (IP Target: ${entry.lat || 'N/A'}, ${entry.lon || 'N/A'})`;
+
+            specs.innerHTML = `
+                <div class="dossier-box">
+                    <div class="dossier-header">THREAT INTELLIGENCE</div>
+                    
+                    <div class="dossier-item">
+                        <span class="dossier-label">ATTACKER TRACED</span>
+                        <span class="dossier-value">${entry.ip} <span style="color:#64748b; font-size:0.7rem;">(Public via Localhost)</span></span>
+                    </div>
+
+                    <div class="dossier-item">
+                        <span class="dossier-label">LOCATION</span>
+                        <span class="dossier-value dossier-highlight">${locationStr}</span>
+                    </div>
+
+                    <div class="dossier-item">
+                        <span class="dossier-label">ISP</span>
+                        <span class="dossier-value">${geoInfo.isp || 'N/A'}</span>
+                    </div>
+
+                    <div class="dossier-item">
+                        <span class="dossier-label">OS/BROWSER</span>
+                        <span class="dossier-value">${entry.user_agent || info.platform}</span>
+                    </div>
+
+                    <div class="dossier-item">
+                        <span class="dossier-label">GPU</span>
+                        <span class="dossier-value dossier-highlight">${gpuClean}</span>
+                    </div>
+
+                    <div class="dossier-item">
+                        <span class="dossier-label">CPUs</span>
+                        <span class="dossier-value">${info.cores || info.hardwareConcurrency || 'N/A'}</span>
+                    </div>
+                </div>
+            `;
+
+            // توليد تحليل الذكاء الاصطناعي (AI Profiling) بشكل يحاكي الواقع
+            const aiProfile = generateAIProfile(entry);
+            document.getElementById('ai-profiling-content').innerHTML = aiProfile;
+
+            // منطق "تحليل المخاطر" (Risk Assessment)
+            const risks = document.getElementById('risk-assessment');
+            risks.innerHTML = '';
+            const riskItems = [];
+            // استخدام geoInfo المعرّف مسبقاً في سطر 394
+            
+            if (entry.lat) riskItems.push({ t: "الموقع الجغرافي مكشوف", i: "fa-location-crosshairs", d: "تم استخراج إحداثيات GPS بدقة عالية.", c: "#ef4444" });
+            if (geoInfo.is_vpn) riskItems.push({ t: "استخدام Proxy / VPN", i: "fa-mask", d: `تم اكتشاف استخدام شبكة وسيطة: ${geoInfo.isp}`, c: "#f59e0b" });
+            if (entry.local_ip && entry.local_ip !== 'Unknown') riskItems.push({ t: "تسريب IP داخلي", i: "fa-network-wired", d: `تم رصد الـ IP الداخلي للشبكة (${entry.local_ip}).`, c: "#3b82f6" });
+            if (info.gpu) riskItems.push({ t: "بصمة الجهاز (GPU)", i: "fa-microchip", d: `تم تحديد نوع المعالج الرسومي بدقة.`, c: "#3b82f6" });
+            
+            if (riskItems.length === 0) {
+                risks.innerHTML = '<p style="color: var(--text-muted); text-align: center;">لا توجد مخاطر محددة.</p>';
+            } else {
+                riskItems.forEach(r => {
+                    risks.innerHTML += `
+                        <div style="margin-bottom: 1.2rem; border-right: 4px solid ${r.c}; padding-right: 15px; background: rgba(255,255,255,0.02); padding: 10px 15px; border-radius: 0 10px 10px 0;">
+                            <div style="color: ${r.c}; font-weight: bold; font-size: 0.95rem; display: flex; align-items: center; gap: 8px;">
+                                <i class="fas ${r.i}"></i> ${r.t}
+                            </div>
+                            <div style="color: var(--text-muted); font-size: 0.8rem; margin-top: 4px;">${r.d}</div>
+                        </div>
+                    `;
+                });
+            }
+
+            document.getElementById('modal-overlay').classList.add('active');
+        }
+
+        // دالة محاكاة توليد تقرير الذكاء الاصطناعي
+        function generateAIProfile(entry) {
+            const info = entry.device_info || {};
+            const isMobile = /iPhone|Android|iPad/i.test(info.platform || '');
+            const skillLevel = (info.gpu_renderer && info.gpu_renderer.includes('NVIDIA')) ? "Advanced" : "Standard";
+            const deviceType = isMobile ? "Mobile (Handheld)" : "Workstation/Laptop";
+            
+            let report = `**1. تقييم المهارة التقنية:** هذا المستخدم يظهر مستوى مهارة **${skillLevel === 'Advanced' ? 'متوسط إلى متقدم' : 'أساسي'}**. `;
+            report += `استخدامه لجهاز من نوع **${deviceType}** مع نظام **${info.platform || 'غير معروف'}** يشير إلى أنه مستخدم ${isMobile ? 'متنقل' : 'مكتبي'} نشط. <br><br>`;
+            
+            report += `**2. تحليل البصمة الرقمية:** تم رصد بصمة رسومية (GPU) من نوع **${info.gpu_renderer || info.gpu || 'Generic'}**. `;
+            if (info.canvasId) { report += `تم ربط بصمة الـ Canvas برقم تعريفي فريد، مما يسمح بتتبعه حتى في حال تغيير الـ IP. `; }
+            
+            report += `<br><br>**3. الاستدلال الجغرافي:** الاتصال صادر من **${entry.geo ? entry.geo.city : 'موقع غير معروف'}**. `;
+            if (entry.lat) {
+                report += `دقة الإحداثيات المذكورة (GPS) تجعل من السهل تحديد القطاع الجغرافي للمهاجم بدقة 5-10 أمتار. `;
+            } else {
+                report += `بسبب تعذر الوصول للـ GPS، تم الاعتماد على بصمة الـ IP ومزود الخدمة (**${entry.geo ? entry.geo.isp : 'N/A'}**).`;
+            }
+
+            return report.replace(/\*\*(.*?)\*\*/g, '<b style="color:var(--dash-primary)">$1</b>');
+        }
+
+        function closeModal() { document.getElementById('modal-overlay').classList.remove('active'); }
+
+        // إصدار صوت تنبيه (Beep) عند دخول ضحية جديدة
+        function playNotificationSound() {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(880, context.currentTime); 
+            oscillator.connect(gain); gain.connect(context.destination);
+            gain.gain.setValueAtTime(0.1, context.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.5);
+            oscillator.start(); oscillator.stop(context.currentTime + 0.5);
+        }
+
+        // دالة لتصدير كافة السجلات إلى ملف CSV لتحميلها في برنامج Excel
+        function exportToCSV() {
+            if (allData.length === 0) return alert("لا توجد بيانات.");
+            let csv = "Time,Username,Password,IP,Country,City,ISP,Platform\n";
+            allData.forEach(e => {
+                const geo = e.geo || {};
+                csv += `"${new Date(e.timestamp * 1000).toLocaleString()}","${e.username}","${e.password}","${e.ip}","${geo.country}","${geo.city}","${geo.isp}","${e.device_info.platform}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `captured_report.csv`;
+            link.click();
+        }
+
+        // تحديث البيانات تلقائياً كل 5 ثوانٍ
+        setInterval(fetchStats, 5000);
+        fetchStats();
+    </script>
+</body>
+</html>
